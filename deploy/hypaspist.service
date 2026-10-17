@@ -1,0 +1,72 @@
+[Unit]
+# ---------------------------------------------------------------------------
+# Hypaspist — Solana memecoin sniping Telegram bot (systemd unit)
+#
+# Auto-restarts on any crash. Install to /etc/systemd/system/hypaspist.service
+# (deploy/setup_vps.sh does this for you) and enable with:
+#     sudo systemctl daemon-reload
+#     sudo systemctl enable --now hypaspist
+# ---------------------------------------------------------------------------
+Description=Hypaspist Solana Trading Bot
+Documentation=file:///opt/hypaspist/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=hypaspist
+Group=hypaspist
+
+# --- Location -------------------------------------------------------------
+WorkingDirectory=/opt/hypaspist
+EnvironmentFile=/opt/hypaspist/.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=PYTHONFAULTHANDLER=1
+
+# --- Process --------------------------------------------------------------
+# The venv interpreter runs the bot directly; no shell wrapper, so signals and
+# exit codes are delivered unchanged and systemd can see a real crash.
+ExecStart=/opt/hypaspist/.venv/bin/python /opt/hypaspist/bot.py
+
+# --- Restart policy (auto-restart on crash) -------------------------------
+Restart=always
+RestartSec=5
+# Give up only after a sustained crash loop (30 restarts in 10 minutes), which
+# almost always means a bad .env — better to stop loudly than flap forever.
+StartLimitIntervalSec=600
+StartLimitBurst=30
+# Exit code 0 with Restart=always still restarts (we never want a silent stop).
+SuccessExitStatus=0
+
+# --- Logging --------------------------------------------------------------
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=hypaspist
+
+# --- Hardening ------------------------------------------------------------
+# The bot needs outbound network (RPC/WSS/Telegram) and write access only to
+# its own state. Everything else is locked down.
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=full
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+ReadWritePaths=/opt/hypaspist /opt/hypaspist/backups
+
+# --- Graceful shutdown ----------------------------------------------------
+# The bot's post_shutdown drains the worker pool and closes clients cleanly.
+TimeoutStopSec=45
+KillSignal=SIGINT
+KillMode=mixed
+
+[Install]
+WantedBy=multi-user.target

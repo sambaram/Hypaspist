@@ -1,0 +1,58 @@
+# ---------------------------------------------------------------------------
+# Hypaspist — docker compose (devnet-first, non-custodial).
+#
+# Secrets are NOT committed. Provide them via a `.env` file next to this compose
+# file (git-ignored) or your orchestrator's secret store. The DB + backups live
+# on a named volume so they survive container recreation.
+# ---------------------------------------------------------------------------
+services:
+  hypaspist:
+    build: .
+    image: hypaspist:local
+    # ``unless-stopped`` survives host reboots and Docker daemon restarts but
+    # respects an explicit ``docker stop`` (zero-downtime deploys rely on this).
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Persist state on the named volume, not inside the container layer.
+      DATABASE_PATH: /data/hypaspist.db
+      BACKUP_DIR: /data/backups
+      NETWORK: ${NETWORK:-devnet}
+    volumes:
+      # Single mount point for ALL durable state: the SQLite DB (+ its -wal/-shm
+      # siblings) and the encrypted backups. Recreating the container never
+      # touches this volume.
+      - hypaspist-data:/data
+
+    # --- Graceful shutdown (zero-downtime restarts) ----------------------- #
+    # Docker sends SIGTERM on ``docker stop`` / ``up --build``; PTB catches it
+    # and runs the application's ``post_shutdown`` hook (drain the worker pool,
+    # close RPC/Jupiter/Jito sessions, close the DB) before exiting.
+    #
+    # ``stop_signal: SIGTERM`` + ``stop_grace_period: 45s`` match the systemd
+    # unit's TimeoutStopSec=45, so the DB is never closed mid-write on a redeploy.
+    # stdin_open keeps the bot attached to a TTY so Ctrl+C (SIGINT) also works
+    # when running in the foreground with ``docker compose up``.
+    stop_signal: SIGTERM
+    stop_grace_period: 45s
+    stdin_open: true
+
+    # --- Log rotation ----------------------------------------------------- #
+    # The bot exits non-zero immediately on a bad .env; ``restart: unless-stopped``
+    # would otherwise flap and interleave the failure. Rotating the json log
+    # keeps the most recent evidence readable and bounds disk use. Inspect with
+    # ``docker compose logs --tail=200 hypaspist``.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    # The web gateway is disabled by default and binds to loopback only, so no
+    # ports are published. If you enable it, put it behind a TLS reverse proxy.
+    # ports:
+    #   - "127.0.0.1:8787:8787"
+
+volumes:
+  hypaspist-data:

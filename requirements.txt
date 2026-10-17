@@ -1,0 +1,25 @@
+# ---------------------------------------------------------------------------
+# Hypaspist — Solana Memecoin Sniping Telegram Bot
+# Python 3.11+
+# ---------------------------------------------------------------------------
+# NOTE: versions below are the ones the codebase was developed and tested
+# against (see the environment where `python test_core.py` passes).
+# Telegram framework (async, v20+)
+python-telegram-bot>=21.7
+
+# Solana core SDKs (solders 0.29 exposes Keypair.from_seed / VersionedTransaction)
+solana>=0.35.0
+solders>=0.29.0
+
+# Async HTTP for Jupiter / RugCheck / DexScreener AND the aiohttp.web gateway
+aiohttp>=3.10
+
+# Async SQLite driver for the user / wallet / order store
+aiosqlite>=0.20.0
+
+# Symmetric encryption (Fernet / AES-128-CBC + HMAC) for encrypted DB backups
+# (BACKUP_KEY only — the non-custodial bot stores no private keys)
+cryptography>=43.0.0
+
+# Environment variable loader
+python-dotenv>=1.0.1

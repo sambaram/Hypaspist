@@ -1,0 +1,16 @@
+# ---------------------------------------------------------------------------
+# Hypaspist — development-only tooling (NOT required to run the bot).
+# Install with:  python -m pip install -r requirements-dev.txt
+# ---------------------------------------------------------------------------
+# Linter / formatter (Ruff). Config lives in pyproject.toml ([tool.ruff]).
+ruff>=0.6
+
+# Runner for the repository test suite. The suites are *also* runnable
+# standalone (`python test_core.py`, `python tests/test_commands.py`,
+# `python tests/test_automated_flow.py`) so a production host needs neither
+# pytest; it is used in CI / on dev machines via `pytest -v`.
+pytest>=8.0
+# NOTE: no async plugin is needed. The suites contain `async def test_*`
+# coroutines that pytest cannot run natively; the root conftest.py executes them
+# on a private event loop (see pytest_pyfunc_call), so `pytest -v` and
+# `python test_core.py` agree without anyio/pytest-asyncio in the image.
