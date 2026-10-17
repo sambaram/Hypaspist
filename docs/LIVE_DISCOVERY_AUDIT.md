@@ -38,7 +38,9 @@ data) or **[MOCK]** (deterministic offline test).
 
 * Configured `NETWORK`: **devnet** (default — `.env` contains **no** `NETWORK`
   key; `config.py:677` defaults to `devnet`).
-* RPC host (redacted): `old-distinguished-tree.solana-mainnet.quiknode.pro`.
+* RPC host (redacted): a private QuickNode mainnet endpoint. The concrete
+  hostname is intentionally **omitted** from this committed document (it
+  identifies an operator deployment); only the provider class is recorded.
 * Observed genesis: `5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d` → **mainnet**.
 * `rpc_health.check_rpc_cluster` verdict: **`misconfigured`** (endpoint is
   genuinely mainnet while `NETWORK=devnet`).

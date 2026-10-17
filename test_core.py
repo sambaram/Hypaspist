@@ -5575,7 +5575,11 @@ def test_health_verdict_uses_data_cluster_not_execution_label() -> None:
             pass
 
     tmp = tempfile.mkdtemp()
-    mainnet_url = "https://old-distinguished-tree.solana-mainnet.quiknode.pro/xyz"
+    # A generic mainnet-shaped host: the heuristic only needs the literal
+    # "mainnet" in the hostname (see ``config.detect_network_mismatch``), so a
+    # deliberately non-provider domain keeps the test meaningful without
+    # embedding a real operator endpoint in the repository.
+    mainnet_url = "https://mainnet.example.com"
 
     captured: dict[str, str] = {}
 
@@ -5626,7 +5630,9 @@ def test_startup_mismatch_warning_names_data_cluster() -> None:
 
     from paper_sniper_cli import _startup_config_check
 
-    mainnet_url = "https://old-distinguished-tree.solana-mainnet.quiknode.pro/xyz"
+    # Generic mainnet-shaped host (only the literal "mainnet" matters to the
+    # heuristic); never a real operator endpoint.
+    mainnet_url = "https://mainnet.example.com"
 
     # Correct pairing (execution devnet, data mainnet) -> no warning.
     cfg_ok = SimpleNamespace(rpc_url=mainnet_url, network="devnet", data_network="mainnet")
